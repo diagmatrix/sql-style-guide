@@ -1,4 +1,7 @@
-"""Check that .sqlfluff enforces the guide"""
+"""Check that .sqlfluff enforces the guide, in every dialect listed in expected.toml
+
+Run `python examples/check.py [dialect ...]` to check only some dialects.
+"""
 
 import json
 import re
@@ -19,10 +22,17 @@ class LintResult(TypedDict):
     bad: dict[str, set[str]]
 
 
-def lint() -> LintResult:
+class Expected(TypedDict):
+    """What SQLFluff should report for one dialect"""
+
+    bad: dict[str, list[str]]
+    good_fails: dict[str, str]
+
+
+def lint(dialect: str) -> LintResult:
     """Run 'sqlfluff lint' on the examples directory and return the results"""
     out = subprocess.run(
-        [sys.executable, "-m", "sqlfluff", "lint", "--format", "json", "examples"],
+        [sys.executable, "-m", "sqlfluff", "lint", "--dialect", dialect, "--format", "json", "examples"],
         check=False,
         cwd=ROOT,
         capture_output=True,
@@ -50,10 +60,18 @@ def get_guide_codes() -> set[str]:
     }
 
 
-def main() -> int:
-    expected = tomllib.loads((EXAMPLES / "expected.toml").read_text())
-    guide = get_guide_codes()
-    found = lint()
+def get_expected(config: dict, dialect: str) -> Expected:
+    """The [bad] and [good_fails] sections, with the dialect's overrides applied"""
+    overrides = config.get("overrides", {}).get(dialect, {})
+    good_fails = {**config["good_fails"], **overrides.get("good_fails", {})}
+    return {
+        "bad": {**config["bad"], **overrides.get("bad", {})},
+        "good_fails": {code: reason for code, reason in good_fails.items() if reason is not False},
+    }
+
+
+def check(guide: set[str], expected: Expected, found: LintResult) -> list[str]:
+    """Compare one dialect's lint results with what is expected"""
     errors: list[str] = []
 
     for kind in ("good", "bad"):
@@ -77,12 +95,28 @@ def main() -> int:
             got = ", ".join(sorted(hits)) or "nothing"
             errors.append(f"bad/{code}.sql: expected {', '.join(sorted(wanted))}, got {got}")
 
-    covered = sum(1 for c in guide if expected["bad"].get(c))
-    print(f"{len(guide)} rules, {covered} enforced by SQLFluff, {len(expected['good_fails'])} known false positives")
-    for error in errors:
-        print(f"FAIL {error}")
+    return errors
 
-    if errors:
+
+def main() -> int:
+    config = tomllib.loads((EXAMPLES / "expected.toml").read_text())
+    dialects = sys.argv[1:] or config["dialects"]
+    guide = get_guide_codes()
+    failed = False
+
+    for dialect in dialects:
+        expected = get_expected(config, dialect)
+        errors = check(guide, expected, lint(dialect))
+        covered = sum(1 for c in guide if expected["bad"].get(c))
+        print(
+            f"{dialect}: {len(guide)} rules, {covered} enforced by SQLFluff, "
+            f"{len(expected['good_fails'])} known false positives"
+        )
+        for error in errors:
+            print(f"FAIL {dialect} {error}")
+        failed = failed or bool(errors)
+
+    if failed:
         return 1
 
     return 0

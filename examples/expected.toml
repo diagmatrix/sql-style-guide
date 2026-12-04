@@ -1,3 +1,5 @@
+dialects = ["ansi", "mysql", "postgres", "snowflake", "sqlite", "tsql"]
+
 # Expected rule violations
 [bad]
 LAY-01 = ["LT02"]
@@ -84,5 +86,54 @@ DDL-02 = "ansi parses named CHECK constraints as columns"
 DDL-05 = "ansi parses named CHECK constraints as columns"
 DDL-06 = "ansi cannot parse SIMILAR TO"
 LAY-10 = "ansi parses named CHECK constraints as columns"
-NAM-03 = "constraints are only aligned among columns that have one"
-NAM-09 = "constraints are only aligned among columns that have one"
+
+[overrides.mysql.bad]
+NAM-03 = ["PRS"]
+NAM-04 = ["PRS"]
+
+[overrides.mysql.good_fails]
+DDL-01 = "mysql parses TIMESTAMP as a keyword, so LT01 does not align it"
+DDL-02 = false
+DDL-03 = "mysql parses TIMESTAMP as a keyword, so LT01 does not align it"
+KWD-05 = "mysql parses TIMESTAMP as a keyword, so LT01 does not align it"
+NAM-03 = "mysql parses TIMESTAMP as a keyword, so LT01 does not align it"
+TYP-01 = "mysql parses TIMESTAMP as a keyword, so LT01 does not align it"
+TYP-03 = "mysql parses TIMESTAMP as a keyword, so LT01 does not align it"
+
+[overrides.postgres.bad]
+CLS-01 = []
+NAM-03 = ["PRS"]
+NAM-04 = ["PRS"]
+
+[overrides.postgres.good_fails]
+DDL-02 = false
+
+[overrides.snowflake.bad]
+NAM-03 = ["PRS"]
+NAM-04 = ["PRS"]
+
+[overrides.snowflake.good_fails]
+DDL-02 = false
+
+[overrides.sqlite.bad]
+CLS-01 = []
+NAM-04 = ["PRS"]
+
+[overrides.sqlite.good_fails]
+DDL-02 = false
+
+[overrides.tsql.bad]
+CLS-01 = []
+# tsql cannot GROUP BY a select-list alias, so Guide_CL06 skips it
+CLS-06 = []
+NAM-03 = ["PRS"]
+NAM-04 = ["PRS"]
+# tsql has no JOIN ... USING
+STR-04 = []
+
+[overrides.tsql.good_fails]
+ALI-01 = "tsql parses coalesce as a keyword, so CP01 wants it uppercase"
+DDL-02 = false
+KWD-04 = "tsql parses string_agg as a keyword, so CP01 wants it uppercase"
+LAY-11 = "tsql parses coalesce as a keyword, so CP01 wants it uppercase"
+LAY-21 = "tsql parses row_number as a keyword, so CP01 wants it uppercase"

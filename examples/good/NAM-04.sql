@@ -7,7 +7,7 @@ CREATE TABLE employees (
     PRIMARY KEY (id)
 );
 
-CREATE TABLE merges (
+CREATE TABLE merge_requests (
     id               INTEGER NOT NULL,
     source_branch_id INTEGER NOT NULL,
     target_branch_id INTEGER NOT NULL,

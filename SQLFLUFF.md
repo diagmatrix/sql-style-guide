@@ -7,7 +7,13 @@ example for every rule (`examples/good/<code>.sql`, `examples/bad/<code>.sql`).
 [`examples/check.py`](examples/check.py) checks that every good example lints
 clean and every bad example is flagged by the SQLFluff rules listed for it in
 [`examples/expected.toml`](examples/expected.toml), which also records the known
-gaps below. The [SQLFluff workflow](.github/workflows/sqlfluff.yml) runs it on
+gaps below. It lints the examples once per dialect listed in `expected.toml`
+(`ansi`, `mysql`, `postgres`, `snowflake`, `sqlite` and `tsql`), with each
+dialect's differences under `[overrides.<dialect>]`. Pass dialect names to
+check only those (`python examples/check.py postgres`). `bigquery` is not
+checked: it cannot parse the guide's `CREATE TABLE` examples.
+
+The [SQLFluff workflow](.github/workflows/sqlfluff.yml) runs it on
 every push to `main` and pull request, together with the plugin's own tests.
 Run them locally with:
 
@@ -88,6 +94,20 @@ Rules only partly enforced:
   specifically.
 - **CLS-07.** ST06 orders wildcards, then plain columns, then expressions; it
   does not know about aggregates.
+
+Dialect-specific problems, all recorded in `expected.toml`:
+
+- **Parsing.** Named `CHECK` constraints only break under `ansi`; every other
+  dialect parses them. Quoted names (NAM-03) and reserved words (NAM-04) are
+  unparsable outside `ansi`, which still fails the bad examples. SQLFluff's
+  `postgres` dialect also reserves `MERGES`, which PostgreSQL does not.
+- **`tsql`.** `coalesce`, `string_agg` and `row_number` are parsed as keywords,
+  so CP01 wants them uppercase (against KWD-04). STR-04 does not apply (no
+  `JOIN ... USING`), and `Guide_CL06` is skipped (no `GROUP BY` on aliases).
+- **`mysql`.** `TIMESTAMP` is parsed as a keyword, not a data type, so
+  `CREATE TABLE` alignment (LAY-10) breaks on it.
+- **CLS-01.** AM02 does not flag a bare `UNION` in `postgres`, `sqlite` or
+  `tsql`.
 
 ## Rules not covered
 
