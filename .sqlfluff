@@ -10,7 +10,15 @@ exclude_rules =
     # ST01 forbids something which the guide allows (LAY-20)
     ST01,
     # RF04 flags non-reserved keywords; replaced by Guide_NM04 (NAM-04)
-    RF04
+    RF04,
+    # AM02 skips dialects such as postgres; replaced by Guide_CL01 (CLS-01)
+    AM02,
+    # LT01 forbids aligned named table constraints; replaced by Guide_LT01 (LAY-10)
+    LT01,
+    # LT02 forbids DISTINCT indented on its own line; replaced by Guide_LT02 (CLS-02)
+    LT02,
+    # CP01 wants functions some dialects parse as keywords uppercase; replaced by Guide_CP01 (KWD-04)
+    CP01
 # LAY-16
 max_line_length = 120
 

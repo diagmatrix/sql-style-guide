@@ -2,28 +2,28 @@ dialects = ["ansi", "mysql", "postgres", "snowflake", "sqlite", "tsql"]
 
 # Expected rule violations
 [bad]
-LAY-01 = ["LT02"]
+LAY-01 = ["Guide_LT02"]
 LAY-02 = ["LT09", "LT14"]
 LAY-03 = ["LT09", "LT14"]
-LAY-04 = ["LT02"]
+LAY-04 = ["Guide_LT02"]
 LAY-05 = ["LT14"]
-LAY-06 = ["LT02", "LT07"]
-LAY-07 = ["LT02", "LT08"]
-LAY-08 = ["LT01"]
-LAY-09 = ["LT01"]
-LAY-10 = ["LT01"]
-LAY-11 = ["LT01"]
+LAY-06 = ["Guide_LT02", "LT07"]
+LAY-07 = ["Guide_LT02", "LT08"]
+LAY-08 = ["Guide_LT01"]
+LAY-09 = ["Guide_LT01"]
+LAY-10 = ["Guide_LT01"]
+LAY-11 = ["Guide_LT01"]
 LAY-12 = ["LT03"]
 LAY-13 = ["LT15"]
 LAY-14 = ["LT08"]
 LAY-15 = ["LT04"]
 LAY-16 = ["LT05"]
 LAY-17 = []
-LAY-18 = ["LT02"]
+LAY-18 = ["Guide_LT02"]
 LAY-19 = []
 LAY-20 = []
 LAY-21 = ["LT05"]
-KWD-01 = ["CP01"]
+KWD-01 = ["Guide_CP01"]
 KWD-02 = ["AM05"]
 KWD-03 = ["CV09"]
 KWD-04 = ["CP03"]
@@ -63,7 +63,7 @@ STR-03 = []
 STR-04 = ["ST07"]
 STR-05 = ["ST09"]
 STR-06 = []
-CLS-01 = ["AM02"]
+CLS-01 = ["Guide_CL01"]
 CLS-02 = ["Guide_CL02"]
 CLS-03 = []
 CLS-04 = ["AM06"]
@@ -79,61 +79,25 @@ DDL-06 = []
 DDL-07 = ["Guide_DD07"]
 DDL-08 = []
 
-# False positives
-[good_fails]
-CLS-02 = "LT02 wants DISTINCT unindented"
-DDL-02 = "ansi parses named CHECK constraints as columns"
-DDL-05 = "ansi parses named CHECK constraints as columns"
-DDL-06 = "ansi cannot parse SIMILAR TO"
-LAY-10 = "ansi parses named CHECK constraints as columns"
-
 [overrides.mysql.bad]
 NAM-03 = ["PRS"]
 NAM-04 = ["PRS"]
 
-[overrides.mysql.good_fails]
-DDL-01 = "mysql parses TIMESTAMP as a keyword, so LT01 does not align it"
-DDL-02 = false
-DDL-03 = "mysql parses TIMESTAMP as a keyword, so LT01 does not align it"
-KWD-05 = "mysql parses TIMESTAMP as a keyword, so LT01 does not align it"
-NAM-03 = "mysql parses TIMESTAMP as a keyword, so LT01 does not align it"
-TYP-01 = "mysql parses TIMESTAMP as a keyword, so LT01 does not align it"
-TYP-03 = "mysql parses TIMESTAMP as a keyword, so LT01 does not align it"
-
 [overrides.postgres.bad]
-CLS-01 = []
 NAM-03 = ["PRS"]
 NAM-04 = ["PRS"]
-
-[overrides.postgres.good_fails]
-DDL-02 = false
 
 [overrides.snowflake.bad]
 NAM-03 = ["PRS"]
 NAM-04 = ["PRS"]
 
-[overrides.snowflake.good_fails]
-DDL-02 = false
-
 [overrides.sqlite.bad]
-CLS-01 = []
 NAM-04 = ["PRS"]
 
-[overrides.sqlite.good_fails]
-DDL-02 = false
-
 [overrides.tsql.bad]
-CLS-01 = []
 # tsql cannot GROUP BY a select-list alias, so Guide_CL06 skips it
 CLS-06 = []
 NAM-03 = ["PRS"]
 NAM-04 = ["PRS"]
 # tsql has no JOIN ... USING
 STR-04 = []
-
-[overrides.tsql.good_fails]
-ALI-01 = "tsql parses coalesce as a keyword, so CP01 wants it uppercase"
-DDL-02 = false
-KWD-04 = "tsql parses string_agg as a keyword, so CP01 wants it uppercase"
-LAY-11 = "tsql parses coalesce as a keyword, so CP01 wants it uppercase"
-LAY-21 = "tsql parses row_number as a keyword, so CP01 wants it uppercase"

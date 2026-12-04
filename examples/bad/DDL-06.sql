@@ -1,7 +1,7 @@
 CREATE TABLE suppliers (
-    id         INTEGER NOT NULL,
-    email      TEXT    NOT NULL,
-    vat_number TEXT    NOT NULL,
+    id      INTEGER NOT NULL,
+    email   TEXT    NOT NULL,
+    website TEXT    NOT NULL,
 
     PRIMARY KEY (id)
 );

@@ -235,7 +235,8 @@ placeholders) exactly as it was.
   a blank line; `PRIMARY KEY` is the first of them.
 - **DDL-05** One rule per `CHECK`; guard numeric ranges (at least `> 0` where a
   value must be positive).
-- **DDL-06** Validate text formats with `LIKE` / `SIMILAR TO`.
+- **DDL-06** Validate text formats with `LIKE`; a regular expression operator
+  ties the schema to one database.
 - **DDL-07** List the columns explicitly; never `SELECT *` in a view.
 - **DDL-08** Only create a view for a clear, recurring purpose, not as a mirror
   of a table.

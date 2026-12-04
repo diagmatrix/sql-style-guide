@@ -5,9 +5,11 @@ SQLFluff 4.6.0 against [`examples/`](examples/), which holds a Good and a Bad
 example for every rule (`examples/good/<code>.sql`, `examples/bad/<code>.sql`).
 
 [`examples/check.py`](examples/check.py) checks that every good example lints
-clean and every bad example is flagged by the SQLFluff rules listed for it in
-[`examples/expected.toml`](examples/expected.toml), which also records the known
-gaps below. It lints the examples once per dialect listed in `expected.toml`
+clean in every dialect, with no exceptions: SQLFluff must never flag SQL that
+follows the guide. It also checks that every bad example is flagged by the
+SQLFluff rules listed for it in
+[`examples/expected.toml`](examples/expected.toml), which records the known gaps
+below. It lints the examples once per dialect listed in `expected.toml`
 (`ansi`, `mysql`, `postgres`, `snowflake`, `sqlite` and `tsql`), with each
 dialect's differences under `[overrides.<dialect>]`. Pass dialect names to
 check only those (`python examples/check.py postgres`). `bigquery` is not
@@ -41,6 +43,22 @@ characters) and names the guide rule in its message:
 | `Guide_TY02` | TYP-02: `is_` / `has_` columns compared with `1` / `0` or declared as non-`BOOLEAN` |
 | `Guide_TY03` | TYP-03: literal defaults that don't match the column type |
 | `Guide_DD01` | DDL-01: a `CREATE TABLE` with no `PRIMARY KEY` or `UNIQUE` |
+| `Guide_CL01` | CLS-01: a bare `UNION`, in every dialect (replaces AM02) |
+| `Guide_LT01` | SQLFluff's LT01, letting named table constraints align their bodies (LAY-10) |
+| `Guide_LT02` | SQLFluff's LT02, wanting `DISTINCT` on its own line indented under `SELECT` (CLS-02) |
+| `Guide_CP01` | SQLFluff's CP01, leaving function names a dialect parses as keywords to CP03 (KWD-04) |
+
+The `Guide_LT01`, `Guide_LT02` and `Guide_CP01` replacements read their settings
+from the sections of the rules they replace (`layout.spacing`, `layout.indent`,
+`capitalisation.keywords`). Use their `Guide_` codes in `-- noqa` comments.
+
+The plugin also fixes SQLFluff dialects that misparse SQL the guide recommends:
+
+- **`ansi`.** `CONSTRAINT` is reserved, and table constraints take `CHECK
+  (...)`, so `CONSTRAINT chk_x CHECK (...)` is no longer parsed as a column
+  named `CONSTRAINT`.
+- **`mysql`.** `TIMESTAMP` and `DATETIME` columns' types are parsed as data
+  types, so they align like any other (LAY-10).
 
 Install it next to SQLFluff to use the configuration in another project:
 
@@ -50,23 +68,11 @@ pip install "git+https://github.com/diagmatrix/sql-style-guide#subdirectory=plug
 
 ## Problems with the current configuration
 
-False positives on SQL that follows the guide:
+False positives on SQL that follows the guide, outside the examples:
 
-- **Named constraints under ANSI (DDL-02, DDL-05, LAY-10).** The `ansi` dialect
-  parses `CONSTRAINT chk_x CHECK (...)` as a column named `CONSTRAINT`. That
-  triggers false CP02, CP05 and LT01 (alignment) errors on the whole
-  table. Dialects such as `postgres` parse it correctly.
-- **Other constraints under ANSI (DDL-02, DDL-06).** The `ansi` dialect cannot
-  parse an unnamed table-level `CHECK (...)` or `SIMILAR TO`, so the whole
-  statement is reported as unparsable (PRS).
 - **Column constraint alignment (LAY-10).** SQLFluff only aligns constraints
   among the columns that have one. When the longest data type belongs to a
   column without constraints, correctly aligned constraints are flagged.
-- **Named table constraints (LAY-10).** Padding constraint names so their
-  `CHECK (...)` / `FOREIGN KEY (...)` bodies line up is flagged as extra spacing
-  (LT01).
-- **`DISTINCT` on its own line (CLS-02).** LT10 is disabled, but LT02 still
-  wants `DISTINCT` unindented below `SELECT`. Use `-- noqa: LT02` on that line.
 - **`*` in multi-table queries.** RF02 asks to qualify a bare `*` when more than
   one table is referenced.
 
@@ -90,24 +96,22 @@ Rules only partly enforced:
   not only CTEs.
 - **ALI-03.** Aliases need at least 3 characters; whether they are meaningful
   cannot be checked.
-- **CLS-01.** AM02 asks for `UNION ALL` or `UNION DISTINCT`, not for `UNION ALL`
-  specifically.
+- **CLS-01.** `Guide_CL01` asks for `UNION ALL` or `UNION DISTINCT`, not for
+  `UNION ALL` specifically. Dialects without `UNION DISTINCT` (`sqlite`, `tsql`)
+  need `-- noqa: Guide_CL01` where removing duplicates is required.
 - **CLS-07.** ST06 orders wildcards, then plain columns, then expressions; it
   does not know about aggregates.
 
-Dialect-specific problems, all recorded in `expected.toml`:
+Dialect-specific differences, all recorded in `expected.toml`:
 
-- **Parsing.** Named `CHECK` constraints only break under `ansi`; every other
-  dialect parses them. Quoted names (NAM-03) and reserved words (NAM-04) are
-  unparsable outside `ansi`, which still fails the bad examples. SQLFluff's
-  `postgres` dialect also reserves `MERGES`, which PostgreSQL does not.
-- **`tsql`.** `coalesce`, `string_agg` and `row_number` are parsed as keywords,
-  so CP01 wants them uppercase (against KWD-04). STR-04 does not apply (no
-  `JOIN ... USING`), and `Guide_CL06` is skipped (no `GROUP BY` on aliases).
-- **`mysql`.** `TIMESTAMP` is parsed as a keyword, not a data type, so
-  `CREATE TABLE` alignment (LAY-10) breaks on it.
-- **CLS-01.** AM02 does not flag a bare `UNION` in `postgres`, `sqlite` or
-  `tsql`.
+- **Parsing.** Quoted names (NAM-03) and reserved words (NAM-04) are unparsable
+  outside `ansi`, which still fails the bad examples: the databases themselves
+  reject `1st_grade` and unquoted `group` / `union`. SQLFluff's `postgres`
+  dialect also reserves `MERGES`, which PostgreSQL does not.
+- **`tsql`.** STR-04 does not apply (no `JOIN ... USING`), and `Guide_CL06` is
+  skipped (no `GROUP BY` on aliases). `coalesce`, `cast`, `row_number` and
+  other functions are parsed as keywords, so neither `Guide_CP01` nor CP03
+  checks their case.
 
 ## Rules not covered
 

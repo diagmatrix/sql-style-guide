@@ -1,5 +1,7 @@
 """Check that .sqlfluff enforces the guide, in every dialect listed in expected.toml
 
+Good examples must lint clean in every dialect: SQLFluff must never flag SQL that follows the guide.
+
 Run `python examples/check.py [dialect ...]` to check only some dialects.
 """
 
@@ -21,13 +23,6 @@ class LintResult(TypedDict):
 
     good: dict[str, set[str]]
     bad: dict[str, set[str]]
-
-
-class Expected(TypedDict):
-    """What SQLFluff should report for one dialect"""
-
-    bad: dict[str, list[str]]
-    good_fails: dict[str, str]
 
 
 def lint(dialect: str) -> LintResult:
@@ -61,17 +56,12 @@ def get_guide_codes() -> set[str]:
     }
 
 
-def get_expected(config: dict, dialect: str) -> Expected:
-    """The [bad] and [good_fails] sections, with the dialect's overrides applied"""
-    overrides = config.get("overrides", {}).get(dialect, {})
-    good_fails = {**config["good_fails"], **overrides.get("good_fails", {})}
-    return {
-        "bad": {**config["bad"], **overrides.get("bad", {})},
-        "good_fails": {code: reason for code, reason in good_fails.items() if reason is not False},
-    }
+def get_expected(config: dict, dialect: str) -> dict[str, list[str]]:
+    """The [bad] section, with the dialect's overrides applied"""
+    return {**config["bad"], **config.get("overrides", {}).get(dialect, {}).get("bad", {})}
 
 
-def check(guide: set[str], expected: Expected, found: LintResult) -> list[str]:
+def check(guide: set[str], expected: dict[str, list[str]], found: LintResult) -> list[str]:
     """Compare one dialect's lint results with what is expected"""
     errors: list[str] = []
 
@@ -80,17 +70,14 @@ def check(guide: set[str], expected: Expected, found: LintResult) -> list[str]:
         errors += [f"{kind}/{c}.sql: missing" for c in sorted(guide - files)]
         errors += [f"{kind}/{c}.sql: no such rule in guide/" for c in sorted(files - guide)]
 
-    errors += [f"expected.toml: no [bad] entry for {c}" for c in sorted(guide - set(expected["bad"]))]
+    errors += [f"expected.toml: no [bad] entry for {c}" for c in sorted(guide - set(expected))]
 
     for code in sorted(guide):
         hits = found["good"].get(code, set())
-        if code in expected["good_fails"]:
-            if not hits:
-                errors.append(f"good/{code}.sql: passes now, remove it from [good_fails]")
-        elif hits:
+        if hits:
             errors.append(f"good/{code}.sql: flagged by {', '.join(sorted(hits))}")
 
-        wanted = set(expected["bad"].get(code, []))
+        wanted = set(expected.get(code, []))
         hits = found["bad"].get(code, set())
         if wanted and not wanted & hits:
             got = ", ".join(sorted(hits)) or "nothing"
@@ -105,23 +92,20 @@ def main() -> int:
     guide = get_guide_codes()
     failed = False
     summary = [
-        "| Dialect | Rules enforced | Known false positives | Result |",
-        "| --- | --- | --- | --- |",
+        "| Dialect | Rules enforced | Result |",
+        "| --- | --- | --- |",
     ]
 
     for dialect in dialects:
         expected = get_expected(config, dialect)
         errors = check(guide, expected, lint(dialect))
-        covered = sum(1 for c in guide if expected["bad"].get(c))
-        print(
-            f"{dialect}: {len(guide)} rules, {covered} enforced by SQLFluff, "
-            f"{len(expected['good_fails'])} known false positives"
-        )
+        covered = sum(1 for c in guide if expected.get(c))
+        print(f"{dialect}: {len(guide)} rules, {covered} enforced by SQLFluff")
         for error in errors:
             print(f"FAIL {dialect} {error}")
         failed = failed or bool(errors)
         result = f"❌ {len(errors)} failures" if errors else "✅"
-        summary.append(f"| {dialect} | {covered} / {len(guide)} | {len(expected['good_fails'])} | {result} |")
+        summary.append(f"| {dialect} | {covered} / {len(guide)} | {result} |")
 
     # On GitHub Actions, show the table on the run's summary page.
     if "GITHUB_STEP_SUMMARY" in os.environ:

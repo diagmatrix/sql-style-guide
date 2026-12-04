@@ -81,6 +81,36 @@ assert (
 )
 assert hits("Guide_DD01", "CREATE TABLE t AS\nSELECT\n    a\nFROM u\n") == 0
 
+# CLS-01
+assert hits("Guide_CL01", "SELECT\n    a\nFROM t\nUNION\nSELECT\n    a\nFROM u\n", "postgres") == 1
+assert hits("Guide_CL01", "SELECT\n    a\nFROM t\nUNION DISTINCT\nSELECT\n    a\nFROM u\n") == 0
+assert hits("Guide_CL01", "SELECT\n    a\nFROM t\nEXCEPT\nSELECT\n    a\nFROM u\n") == 0
+
+# LAY-10 (Guide_LT01)
+named = "CREATE TABLE t (\n    a INTEGER,\n\n    CONSTRAINT chk_a{} CHECK (a > 0),\n    CONSTRAINT chk_a_max CHECK (a < 9)\n)\n"
+assert hits("Guide_LT01", named.format("    "), "postgres") == 0
+assert hits("Guide_LT01", named.format(""), "postgres") == 1
+assert hits("Guide_LT01", named.format("     "), "postgres") == 1
+assert hits("Guide_LT01", "SELECT\n    a,  b\nFROM t\n") == 1
+
+# CLS-02 (Guide_LT02)
+distinct = "SELECT\n{}DISTINCT\n    a\nFROM t\n"
+assert hits("Guide_LT02", distinct.format("    ")) == 0
+assert hits("Guide_LT02", distinct.format("")) == 1
+assert hits("Guide_LT02", distinct.format("        ")) == 1
+assert hits("Guide_LT02", "SELECT DISTINCT\n    a\nFROM t\n") == 0
+assert hits("Guide_LT02", "SELECT\n  a\nFROM t\n") == 1
+
+# KWD-01, KWD-04 (Guide_CP01)
+assert hits("Guide_CP01", "SELECT\n    coalesce(a, 0) AS b\nFROM t\n", "tsql") == 0
+assert hits("Guide_CP01", "SELECT\n    a\nFROM t\nleft JOIN u ON t.a = u.a\n", "tsql") == 1
+
+# Dialect fixes: named CHECK constraints in ansi, TIMESTAMP columns in mysql
+checked = "CREATE TABLE t (\n    a INTEGER,\n\n    CONSTRAINT chk_a CHECK (a > 0)\n)\n"
+assert sqlfluff.parse(checked, dialect="ansi")
+stamped = "CREATE TABLE t (\n    a TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP\n)\n"
+assert "'data_type': {'keyword': 'TIMESTAMP'}" in str(sqlfluff.parse(stamped, dialect="mysql"))
+
 # Dialects that parse the same SQL differently
 date_filter = "SELECT\n    a\nFROM t\nWHERE\n    d > DATE '{}'\n"
 assert hits("Guide_TY04", date_filter.format("2024-09-01"), "postgres") == 0
