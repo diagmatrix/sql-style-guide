@@ -1,0 +1,103 @@
+# SQLFluff configuration notes
+
+Known limitations of [`.sqlfluff`](.sqlfluff) against the guide, checked with
+SQLFluff 4.6.0 against [`examples/`](examples/), which holds a Good and a Bad
+example for every rule (`examples/good/<code>.sql`, `examples/bad/<code>.sql`).
+
+[`examples/check.py`](examples/check.py) checks that every good example lints
+clean and every bad example is flagged by the SQLFluff rules listed for it in
+[`examples/expected.toml`](examples/expected.toml), which also records the known
+gaps below. The [SQLFluff workflow](.github/workflows/sqlfluff.yml) runs it on
+every push to `main` and pull request, together with the plugin's own tests.
+Run them locally with:
+
+```bash
+uv run --no-project --with sqlfluff==4.6.0 --with-editable ./plugin python examples/check.py
+uv run --no-project --with sqlfluff==4.6.0 --with-editable ./plugin python plugin/test_rules.py
+```
+
+## Plugin
+
+Rules SQLFluff has no equivalent for live in a plugin, [`plugin/`](plugin/).
+Each one reports a `Guide_` code (SQLFluff codes are limited to four
+characters) and names the guide rule in its message:
+
+| Code | Guide rule |
+| --- | --- |
+| `Guide_TY04` | TYP-04: date/time strings must be ISO 8601 typed literals |
+| `Guide_EX03` | EXP-03: `= true`, bare `flag` and `NOT flag` conditions |
+| `Guide_DD07` | DDL-07: `SELECT *` in a view |
+| `Guide_CL05` | CLS-05: `HAVING` conditions with no aggregate |
+
+Install it next to SQLFluff to use the configuration in another project:
+
+```bash
+pip install "git+https://github.com/diagmatrix/sql-style-guide#subdirectory=plugin"
+```
+
+## Problems with the current configuration
+
+False positives on SQL that follows the guide:
+
+- **Named constraints under ANSI (DDL-02, DDL-05, LAY-10).** The `ansi` dialect
+  parses `CONSTRAINT chk_x CHECK (...)` as a column named `CONSTRAINT`. That
+  triggers false CP02, CP05, RF04 and LT01 (alignment) errors on the whole
+  table. Dialects such as `postgres` parse it correctly.
+- **Other constraints under ANSI (DDL-02, DDL-06).** The `ansi` dialect cannot
+  parse an unnamed table-level `CHECK (...)` or `SIMILAR TO`, so the whole
+  statement is reported as unparsable (PRS).
+- **Column constraint alignment (LAY-10).** SQLFluff only aligns constraints
+  among the columns that have one. When the longest data type belongs to a
+  column without constraints, correctly aligned constraints are flagged.
+- **Named table constraints (LAY-10).** Padding constraint names so their
+  `CHECK (...)` / `FOREIGN KEY (...)` bodies line up is flagged as extra spacing
+  (LT01).
+- **`DISTINCT` on its own line (CLS-02).** LT10 is disabled, but LT02 still
+  wants `DISTINCT` unindented below `SELECT`. Use `-- noqa: LT02` on that line.
+- **`*` in multi-table queries.** RF02 asks to qualify a bare `*` when more than
+  one table is referenced.
+- **Non-reserved keywords as names (NAM-04).** RF04 flags every SQL keyword,
+  not only reserved words (for example `AS transactions`). `name` and `type` are
+  ignored; add more words to `ignore_words` under `references.keywords` as
+  needed.
+
+Rules only partly enforced:
+
+- **LAY-12.** `AND` / `OR` must lead their line, but short conditions are not
+  forced onto separate lines.
+- **LAY-21.** Window functions longer than 120 characters are flagged (LT05),
+  but short ones split across lines are not.
+- **KWD-03.** CV09 blocks a list of vendor-specific functions with an ANSI
+  equivalent (`date_part`, `nvl`, `getdate`, ...). Others pass; extend
+  `blocked_words` under `convention.blocked_words` as needed. It also flags
+  identifiers with those names, such as a column called `len`.
+- **NAM-02.** CV09 blocks the `tbl_`, `sp_` and `vw_` prefixes. Descriptive,
+  unabbreviated names and `table_column` aliases cannot be checked.
+- **NAM-11.** CV09 blocks the `cte_` prefix and `_cte` suffix on every name,
+  not only CTEs.
+- **ALI-03.** Aliases need at least 3 characters; whether they are meaningful
+  cannot be checked.
+- **CLS-01.** AM02 asks for `UNION ALL` or `UNION DISTINCT`, not for `UNION ALL`
+  specifically.
+- **CLS-07.** ST06 orders wildcards, then plain columns, then expressions; it
+  does not know about aggregates.
+
+## Rules not covered
+
+Neither SQLFluff nor the plugin enforces these rules:
+
+| Group | Rules |
+| --- | --- |
+| Layout | LAY-17, LAY-19, LAY-20 |
+| Naming | NAM-03 (partly, via RF05), NAM-05, NAM-06, NAM-07, NAM-08, NAM-09, NAM-10 |
+| Aliasing | ALI-04 |
+| Comments | CMT-01, CMT-02, CMT-03 |
+| Data types | TYP-01, TYP-02 (`1` / `0` as booleans), TYP-03 |
+| Expressions | EXP-01, EXP-02, EXP-05 |
+| Structure | STR-02, STR-03, STR-06 |
+| Clauses | CLS-02, CLS-03, CLS-06 |
+| Schema | DDL-01, DDL-02, DDL-03, DDL-04, DDL-05, DDL-06, DDL-08 |
+
+The mechanical ones (LAY-17, LAY-19, LAY-20, CMT-01, TYP-02, TYP-03, EXP-01,
+EXP-02, STR-02, STR-06, CLS-02, CLS-06, DDL-01 to DDL-05) could become plugin
+rules. The rest need human judgement.

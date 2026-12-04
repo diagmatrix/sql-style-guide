@@ -16,6 +16,15 @@ npx markdownlint-cli2 "**/*.md"
 Wrap prose and list items at 80 characters. Headings, tables and code blocks
 are exempt; SQL examples follow the guide's own 120-character limit.
 
+Python files are linted and formatted with [Ruff](https://docs.astral.sh/ruff/),
+configured in [`ruff.toml`](ruff.toml). The same workflow fails on any lint
+error or unformatted file. Run it locally with:
+
+```bash
+uvx ruff@0.17.6 check .
+uvx ruff@0.17.6 format --check .
+```
+
 ## Rules
 
 - Each rule is a `##` heading in its group's file under [`guide/`](guide/),
