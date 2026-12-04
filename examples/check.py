@@ -4,6 +4,7 @@ Run `python examples/check.py [dialect ...]` to check only some dialects.
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -103,6 +104,10 @@ def main() -> int:
     dialects = sys.argv[1:] or config["dialects"]
     guide = get_guide_codes()
     failed = False
+    summary = [
+        "| Dialect | Rules enforced | Known false positives | Result |",
+        "| --- | --- | --- | --- |",
+    ]
 
     for dialect in dialects:
         expected = get_expected(config, dialect)
@@ -115,6 +120,13 @@ def main() -> int:
         for error in errors:
             print(f"FAIL {dialect} {error}")
         failed = failed or bool(errors)
+        result = f"❌ {len(errors)} failures" if errors else "✅"
+        summary.append(f"| {dialect} | {covered} / {len(guide)} | {len(expected['good_fails'])} | {result} |")
+
+    # On GitHub Actions, show the table on the run's summary page.
+    if "GITHUB_STEP_SUMMARY" in os.environ:
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as file:
+            file.write("## SQLFluff examples\n\n" + "\n".join(summary) + "\n")
 
     if failed:
         return 1

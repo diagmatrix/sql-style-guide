@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  examples:
+  sqlfluff:
     if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
