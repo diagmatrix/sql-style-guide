@@ -1,0 +1,8 @@
+CREATE TABLE enrolments (
+    id           INTEGER      PRIMARY KEY,
+    final_grade  NUMERIC(4, 2),
+    student_name VARCHAR,
+    course_id    INTEGER,
+    is_active    BOOLEAN,
+    created_at   TIMESTAMP
+);
