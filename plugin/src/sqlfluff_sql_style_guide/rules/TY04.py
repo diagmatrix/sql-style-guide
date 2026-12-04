@@ -26,8 +26,15 @@ class Rule_Guide_TY04(BaseRule):
 
     def _eval(self, context: RuleContext) -> LintResult | None:
         value = context.segment.raw[1:-1]
-        if context.segment.is_type("quoted_literal"):
-            if DATE_LIKE.fullmatch(value):
+        siblings = context.parent_stack[-1].segments
+        keyword = next(
+            (s for s in reversed(siblings[: context.segment_idx]) if s.is_code),
+            None,
+        )
+        pattern = ISO.get(keyword.raw.upper()) if keyword else None
+
+        if not pattern:
+            if context.segment.is_type("quoted_literal") and DATE_LIKE.fullmatch(value):
                 return LintResult(
                     anchor=context.segment,
                     description=(
@@ -37,16 +44,7 @@ class Rule_Guide_TY04(BaseRule):
                 )
             return None
 
-        siblings = context.parent_stack[-1].segments
-        keyword = next(
-            (s for s in reversed(siblings[: context.segment_idx]) if s.is_code),
-            None,
-        )
-        if not keyword:
-            return None
-
-        pattern = ISO.get(keyword.raw.upper())
-        if pattern and not pattern.fullmatch(value):
+        if not pattern.fullmatch(value):
             return LintResult(
                 anchor=context.segment,
                 description=f"Breaks rule TYP-04: {keyword.raw} literal {context.segment.raw} is not ISO 8601.",

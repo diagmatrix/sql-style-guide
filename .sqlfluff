@@ -8,7 +8,9 @@ exclude_rules =
     # LT10 contradicts CLS-02
     LT10,
     # ST01 forbids something which the guide allows (LAY-20)
-    ST01
+    ST01,
+    # RF04 flags non-reserved keywords; replaced by Guide_NM04 (NAM-04)
+    RF04
 # LAY-16
 max_line_length = 120
 
@@ -133,10 +135,6 @@ maximum_empty_lines_inside_statements = 1
 wildcard_policy = multiple
 # LAY-03
 single_target_policy = new_line
-
-[sqlfluff:rules:references.keywords]
-# NAM-04
-ignore_words = name,type
 
 [sqlfluff:rules:references.qualification]
 # ALI-05

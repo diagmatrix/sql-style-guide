@@ -28,6 +28,13 @@ characters) and names the guide rule in its message:
 | `Guide_EX03` | EXP-03: `= true`, bare `flag` and `NOT flag` conditions |
 | `Guide_DD07` | DDL-07: `SELECT *` in a view |
 | `Guide_CL05` | CLS-05: `HAVING` conditions with no aggregate |
+| `Guide_NM04` | NAM-04: SQL:2023 reserved words as table, column, CTE or alias names (replaces RF04) |
+| `Guide_EX02` | EXP-02: a searched `CASE` whose `WHEN`s all compare the same expression with `=` |
+| `Guide_CL02` | CLS-02: `GROUP BY` on exactly the selected columns, with no aggregate or `HAVING` |
+| `Guide_CL06` | CLS-06: `GROUP BY` repeating an aliased expression (skipped for `tsql` and `oracle`) |
+| `Guide_TY02` | TYP-02: `is_` / `has_` columns compared with `1` / `0` or declared as non-`BOOLEAN` |
+| `Guide_TY03` | TYP-03: literal defaults that don't match the column type |
+| `Guide_DD01` | DDL-01: a `CREATE TABLE` with no `PRIMARY KEY` or `UNIQUE` |
 
 Install it next to SQLFluff to use the configuration in another project:
 
@@ -41,7 +48,7 @@ False positives on SQL that follows the guide:
 
 - **Named constraints under ANSI (DDL-02, DDL-05, LAY-10).** The `ansi` dialect
   parses `CONSTRAINT chk_x CHECK (...)` as a column named `CONSTRAINT`. That
-  triggers false CP02, CP05, RF04 and LT01 (alignment) errors on the whole
+  triggers false CP02, CP05 and LT01 (alignment) errors on the whole
   table. Dialects such as `postgres` parse it correctly.
 - **Other constraints under ANSI (DDL-02, DDL-06).** The `ansi` dialect cannot
   parse an unnamed table-level `CHECK (...)` or `SIMILAR TO`, so the whole
@@ -56,10 +63,6 @@ False positives on SQL that follows the guide:
   wants `DISTINCT` unindented below `SELECT`. Use `-- noqa: LT02` on that line.
 - **`*` in multi-table queries.** RF02 asks to qualify a bare `*` when more than
   one table is referenced.
-- **Non-reserved keywords as names (NAM-04).** RF04 flags every SQL keyword,
-  not only reserved words (for example `AS transactions`). `name` and `type` are
-  ignored; add more words to `ignore_words` under `references.keywords` as
-  needed.
 
 Rules only partly enforced:
 
@@ -71,6 +74,10 @@ Rules only partly enforced:
   equivalent (`date_part`, `nvl`, `getdate`, ...). Others pass; extend
   `blocked_words` under `convention.blocked_words` as needed. It also flags
   identifiers with those names, such as a column called `len`.
+- **TYP-02.** Column types are unknown in queries, so flags are recognised by
+  their `is_` / `has_` names (NAM-08).
+- **TYP-03.** Only literal defaults are checked, for boolean, numeric and text
+  types.
 - **NAM-02.** CV09 blocks the `tbl_`, `sp_` and `vw_` prefixes. Descriptive,
   unabbreviated names and `table_column` aliases cannot be checked.
 - **NAM-11.** CV09 blocks the `cte_` prefix and `_cte` suffix on every name,
@@ -92,12 +99,11 @@ Neither SQLFluff nor the plugin enforces these rules:
 | Naming | NAM-03 (partly, via RF05), NAM-05, NAM-06, NAM-07, NAM-08, NAM-09, NAM-10 |
 | Aliasing | ALI-04 |
 | Comments | CMT-01, CMT-02, CMT-03 |
-| Data types | TYP-01, TYP-02 (`1` / `0` as booleans), TYP-03 |
-| Expressions | EXP-01, EXP-02, EXP-05 |
+| Data types | TYP-01 |
+| Expressions | EXP-01, EXP-05 |
 | Structure | STR-02, STR-03, STR-06 |
-| Clauses | CLS-02, CLS-03, CLS-06 |
-| Schema | DDL-01, DDL-02, DDL-03, DDL-04, DDL-05, DDL-06, DDL-08 |
+| Clauses | CLS-03 |
+| Schema | DDL-02, DDL-03, DDL-04, DDL-05, DDL-06, DDL-08 |
 
-The mechanical ones (LAY-17, LAY-19, LAY-20, CMT-01, TYP-02, TYP-03, EXP-01,
-EXP-02, STR-02, STR-06, CLS-02, CLS-06, DDL-01 to DDL-05) could become plugin
-rules. The rest need human judgement.
+The mechanical ones (LAY-17, LAY-19, LAY-20, CMT-01, EXP-01, STR-02, STR-06,
+DDL-02 to DDL-05) could become plugin rules. The rest need human judgement.
