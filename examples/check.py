@@ -1,26 +1,29 @@
-"""Check that .sqlfluff enforces the guide """
+"""Check that .sqlfluff enforces the guide"""
 
 import json
 import re
 import subprocess
 import sys
 import tomllib
-from typing import Dict, Set, TypedDict, List
 from pathlib import Path
+from typing import TypedDict
 
 ROOT = Path(__file__).resolve().parent.parent
 EXAMPLES = ROOT / "examples"
 
+
 class LintResult(TypedDict):
     """Result of linting the examples directory"""
-    good: Dict[str, Set[str]]
-    bad: Dict[str, Set[str]]
+
+    good: dict[str, set[str]]
+    bad: dict[str, set[str]]
 
 
 def lint() -> LintResult:
     """Run 'sqlfluff lint' on the examples directory and return the results"""
     out = subprocess.run(
         [sys.executable, "-m", "sqlfluff", "lint", "--format", "json", "examples"],
+        check=False,
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -38,12 +41,12 @@ def lint() -> LintResult:
     return found
 
 
-def get_guide_codes() -> Set[str]:
+def get_guide_codes() -> set[str]:
     """Return the set of rule codes mentioned in the guide"""
     return {
         m
         for md in (ROOT / "guide").glob("*.md")
-        for m in re.findall(r"^## ([A-Z]{3}-\d{2})", md.read_text(), re.M)
+        for m in re.findall(r"^## ([A-Z]{3}-\d{2})", md.read_text(), re.MULTILINE)
     }
 
 
@@ -51,13 +54,13 @@ def main() -> int:
     expected = tomllib.loads((EXAMPLES / "expected.toml").read_text())
     guide = get_guide_codes()
     found = lint()
-    errors: List[str] = []
+    errors: list[str] = []
 
     for kind in ("good", "bad"):
         files = set(found[kind])
         errors += [f"{kind}/{c}.sql: missing" for c in sorted(guide - files)]
         errors += [f"{kind}/{c}.sql: no such rule in guide/" for c in sorted(files - guide)]
-    
+
     errors += [f"expected.toml: no [bad] entry for {c}" for c in sorted(guide - set(expected["bad"]))]
 
     for code in sorted(guide):
@@ -78,7 +81,7 @@ def main() -> int:
     print(f"{len(guide)} rules, {covered} enforced by SQLFluff, {len(expected['good_fails'])} known false positives")
     for error in errors:
         print(f"FAIL {error}")
-    
+
     if errors:
         return 1
 

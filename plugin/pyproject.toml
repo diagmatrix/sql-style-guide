@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sqlfluff-plugin-sql-style-guide"
+version = "0.1.0"
+description = "SQLFluff rules for the SQL style guide that SQLFluff's own rules do not cover"
+requires-python = ">=3.11"
+dependencies = ["sqlfluff>=4.6"]
+
+[project.entry-points.sqlfluff]
+sql_style_guide = "sqlfluff_sql_style_guide.plugin"
