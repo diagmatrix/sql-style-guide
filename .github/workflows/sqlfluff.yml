@@ -1,0 +1,28 @@
+name: SQLFluff
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sqlfluff:
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install SQLFluff and the plugin
+        run: python3 -m venv .venv && .venv/bin/pip install sqlfluff==4.6.0 ./plugin
+      - name: Test the plugin rules code
+        run: .venv/bin/python plugin/test_rules.py
+      - name: Check the examples against the configuration
+        run: .venv/bin/python examples/check.py

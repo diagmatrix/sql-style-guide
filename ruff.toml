@@ -1,0 +1,7 @@
+target-version = "py311"
+line-length = 120
+extend-exclude = ["typings"]
+
+[lint.per-file-ignores]
+# Rule modules are named after their SQLFluff code (CL05.py), as in SQLFluff.
+"plugin/src/sqlfluff_sql_style_guide/rules/*.py" = ["N999"]

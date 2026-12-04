@@ -168,11 +168,13 @@ CREATE TABLE discounts (
 );
 ```
 
-## DDL-06 Use `LIKE` and `SIMILAR TO` for string format validation in constraints
+## DDL-06 Use `LIKE` for string format validation in constraints
 
-When constraining the format of a text column, use `LIKE` for simple pattern
-matching or `SIMILAR TO` for regex-style patterns. These are portable SQL
-standard expressions.
+When constraining the format of a text column, use a `CHECK` with `LIKE`, the
+portable SQL standard pattern match. For patterns `LIKE` cannot express, use
+your database's regular expression operator (`SIMILAR TO` or `~` in
+PostgreSQL, `REGEXP` in MySQL, ...), knowing that it ties the schema to that
+database.
 
 ### Example
 
@@ -180,9 +182,9 @@ Bad:
 
 ```sql
 CREATE TABLE suppliers (
-    id         INTEGER NOT NULL,
-    email      TEXT    NOT NULL,
-    vat_number TEXT    NOT NULL,
+    id      INTEGER NOT NULL,
+    email   TEXT    NOT NULL,
+    website TEXT    NOT NULL,
 
     PRIMARY KEY (id)
 );
@@ -192,13 +194,13 @@ Good:
 
 ```sql
 CREATE TABLE suppliers (
-    id         INTEGER NOT NULL,
-    email      TEXT    NOT NULL,
-    vat_number TEXT    NOT NULL,
+    id      INTEGER NOT NULL,
+    email   TEXT    NOT NULL,
+    website TEXT    NOT NULL,
 
     PRIMARY KEY (id),
-    CONSTRAINT chk_suppliers_email_format      CHECK (email LIKE '%@%.%'),
-    CONSTRAINT chk_suppliers_vat_number_format CHECK (vat_number SIMILAR TO '[A-Z]{2}[0-9]{9}')
+    CONSTRAINT chk_suppliers_email_format   CHECK (email LIKE '%@%.%'),
+    CONSTRAINT chk_suppliers_website_format CHECK (website LIKE 'https://%')
 );
 ```
 
