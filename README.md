@@ -1,6 +1,7 @@
 # SQL Style Guide
 
 [![Lint](https://github.com/diagmatrix/sql-style-guide/actions/workflows/lint.yml/badge.svg)](https://github.com/diagmatrix/sql-style-guide/actions/workflows/lint.yml)
+[![SQLFluff](https://github.com/diagmatrix/sql-style-guide/actions/workflows/sqlfluff.yml/badge.svg)](https://github.com/diagmatrix/sql-style-guide/actions/workflows/sqlfluff.yml)
 
 This is my SQL style guide for development. These guidelines are meant to
 inform, not dictate. Every project comes with its own constraints: efficiency

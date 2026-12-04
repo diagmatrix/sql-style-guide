@@ -1,0 +1,3 @@
+# Count SQL and Markdown in GitHub language stats
+*.sql linguist-detectable
+*.md linguist-detectable
